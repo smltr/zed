@@ -3,7 +3,7 @@ mod system_window_tabs;
 
 use gpui::{
     Action, AnyElement, App, Context, Decorations, Entity, Hsla, InteractiveElement, IntoElement,
-    MouseButton, ParentElement, StatefulInteractiveElement, Styled, WeakEntity, Window,
+    MouseButton, ParentElement, Pixels, StatefulInteractiveElement, Styled, WeakEntity, Window,
     WindowButtonLayout, WindowControlArea, div, px,
 };
 use project::DisableAiSettings;
@@ -24,6 +24,8 @@ use crate::{
 pub use system_window_tabs::{
     DraggedWindowTab, MergeAllWindows, MoveTabToNewWindow, ShowNextWindowTab, ShowPreviousWindowTab,
 };
+
+const CLIENT_SIDE_DECORATION_BORDER_WIDTH: Pixels = px(1.);
 
 pub struct PlatformTitleBar {
     id: ElementId,
@@ -111,6 +113,17 @@ impl PlatformTitleBar {
 
     pub fn is_multi_workspace_enabled(cx: &App) -> bool {
         !DisableAiSettings::get_global(cx).disable_ai
+    }
+}
+
+/// Returns the vertical space occupied by the platform title bar in its parent layout.
+pub fn platform_title_bar_layout_height(window: &Window) -> Pixels {
+    let height = platform_title_bar_height(window);
+    match window.window_decorations() {
+        Decorations::Server => height,
+        // Client-side decorations overlap the surrounding window border with
+        // one-pixel negative margins at both vertical edges.
+        Decorations::Client { .. } => height - CLIENT_SIDE_DECORATION_BORDER_WIDTH * 2,
     }
 }
 
@@ -273,9 +286,9 @@ impl Render for PlatformTitleBar {
                         |el| el.rounded_tl(theme::CLIENT_SIDE_DECORATION_ROUNDING),
                     )
                     // this border is to avoid a transparent gap in the rounded corners
-                    .mt(px(-1.))
-                    .mb(px(-1.))
-                    .border(px(1.))
+                    .mt(-CLIENT_SIDE_DECORATION_BORDER_WIDTH)
+                    .mb(-CLIENT_SIDE_DECORATION_BORDER_WIDTH)
+                    .border(CLIENT_SIDE_DECORATION_BORDER_WIDTH)
                     .border_color(titlebar_color),
             })
             .bg(titlebar_color)
